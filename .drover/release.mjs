@@ -377,16 +377,18 @@ function testReport(file, xml) {
 }
 
 if (command === 'register') {
-  const release = await call('register').catch(async (error) => {
-    // 409: no pending reservation for this run. 400: inputs Drover never sends, typed in GitHub.
-    if (error.status !== 409 && error.status !== 400) throw error;
-    // There is nothing in Drover for this run to record.
-    await stage({ unreserved: true });
-    await summary('no pending Drover release. Start releases from Drover.');
-    throw new Error(
-      'Drover has no pending release for this run: it was started or re-run in GitHub, or Drover already ended it. Start releases from Drover.',
-    );
-  });
+  const release = await call('register', { separateSigning: platform === 'windows' }).catch(
+    async (error) => {
+      // 409: no pending reservation for this run. 400: inputs Drover never sends, typed in GitHub.
+      if (error.status !== 409 && error.status !== 400) throw error;
+      // There is nothing in Drover for this run to record.
+      await stage({ unreserved: true });
+      await summary('no pending Drover release. Start releases from Drover.');
+      throw new Error(
+        'Drover has no pending release for this run: it was started or re-run in GitHub, or Drover already ended it. Start releases from Drover.',
+      );
+    },
+  );
   if (
     release.details?.destination !== env.RELEASE_DESTINATION ||
     Boolean(release.details?.signing.profileId) !== (env.RELEASE_SIGN === 'true')
@@ -459,7 +461,6 @@ if (command === 'register') {
 } else if (command === 'verified') {
   await call('progress', { state: 'signing', signingVerified: true });
 } else if (command === 'upload') {
-  await stage({ failureStage: 'publish' });
   const directory = `build/dist/${platform === 'macos' ? 'mac' : 'win'}-${architecture}/pack`;
   const extension = platform === 'macos' ? 'dmg' : 'exe';
   const files = (await readdir(directory)).filter(
@@ -496,6 +497,7 @@ if (command === 'register') {
   const sbom = sbomFile && { filename: installerName(name, 'cdx.json'), ...sbomDigest };
   // Sent now, so the publish job needs none of this runner's files.
   const fields = { artifact, ...(updates && { updates, feed }), ...(sbom && { sbom }) };
+  await stage({ failureStage: 'publish' });
   const upload = await call('upload', fields);
   await put(upload, file, artifact.size);
   // Each upload call re-signs the URLs, so a slow installer upload can't expire the next one.
@@ -512,6 +514,10 @@ if (command === 'register') {
     } catch (error) {
       console.log(`::warning::SBOM upload failed (${error.message}); publishing without one.`);
     }
+  // Publishing waits for every installer, so Drover times this upload apart from that wait.
+  await call('progress', { state: 'uploading', uploaded: true }).catch((error) =>
+    console.log(`Drover didn’t record the end of the upload (${error.message}).`),
+  );
   // release.yml keeps this copy, under the published name, for the GitHub Release.
   const kept = `${env.RUNNER_TEMP}/drover-installer`;
   await mkdir(kept, { recursive: true });
