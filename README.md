@@ -27,8 +27,8 @@ that owns the device model, and a native C++ module that drives real keyboards a
 Razer controls are Windows-only and use the [Razer Chroma SDK](https://developer.razer.com/chroma/).
 The Mamba Wireless and Huntsman ENG have model-specific artwork; other detected Razer keyboards and
 mice use generic artwork with the same static lighting controls. The demo requires no account or
-API key. Device data and settings stay local; packaged builds contact GitHub Releases only to check
-for updates.
+API key. Device data and settings stay local; packaged builds contact the Drover update server only to
+check for updates.
 
 ## Requirements
 

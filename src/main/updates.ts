@@ -2,7 +2,11 @@ import { app, type BrowserWindow } from '@mobrowser/api';
 import * as process from 'node:process';
 import { shouldDownloadUpdatesAutomatically } from './settings';
 
-const UPDATE_SOURCE = 'https://github.com/mo-browser-apps/device/releases/latest/download';
+/**
+ * Drover sets `app.updateServerUrl` in mobrowser.conf.json for each release build. It is empty in
+ * the repository, so builds made elsewhere have no updates.
+ */
+const UPDATE_SERVER_URL = __UPDATE_SERVER_URL__;
 
 /**
  * Shows a download failure after the user has chosen to install an update.
@@ -19,14 +23,14 @@ async function showDownloadError(win: BrowserWindow, error?: string): Promise<vo
 }
 
 /**
- * Checks GitHub Releases and guides the user through downloading and restarting.
+ * Checks the update server and guides the user through downloading and restarting.
  */
 export async function checkForUpdates(win: BrowserWindow): Promise<void> {
-  if (!app.packaged || (process.platform !== 'darwin' && process.platform !== 'win32')) return;
+  if (!UPDATE_SERVER_URL || !app.packaged || (process.platform !== 'darwin' && process.platform !== 'win32')) return;
 
   let update;
   try {
-    update = await app.checkForUpdate(UPDATE_SOURCE);
+    update = await app.checkForUpdate(UPDATE_SERVER_URL);
   } catch (error) {
     console.warn('Could not check for application updates.', error);
     return;
