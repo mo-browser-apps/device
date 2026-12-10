@@ -3,6 +3,7 @@ import { AppSettings } from './gen/app';
 import { AppServiceDescriptor } from './gen/ipc_service';
 import type { Device, DeviceList } from './gen/devices';
 import { listDevices } from './devices';
+import { checkForUpdates, UPDATES_ENABLED } from './updates';
 
 const THEME_KEY = 'app.theme';
 const LOW_BATTERY_ALERTS_KEY = 'app.lowBatteryAlerts';
@@ -109,7 +110,13 @@ export function startSettings(win: BrowserWindow): void {
         launchAtLogin: app.loginItemSettings.openAtLogin,
         lowBatteryAlerts: prefs.getBoolean(LOW_BATTERY_ALERTS_KEY, false),
         automaticUpdateDownloads: shouldDownloadUpdatesAutomatically(),
+        updatesEnabled: UPDATES_ENABLED,
       };
+    },
+
+    async CheckForUpdates() {
+      await checkForUpdates(win, true);
+      return {};
     },
 
     async ApplySettings(request: AppSettings) {

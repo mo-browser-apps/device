@@ -16,6 +16,15 @@ export function useOpenDeviceRequests(onOpenDevice: (deviceId: string) => void):
 }
 
 /**
+ * Starts an update check whose outcome the main process reports in native dialogs.
+ */
+export function checkForUpdates(): void {
+  void ipc.app.CheckForUpdates({}).catch((error: unknown) => {
+    console.error('Could not check for updates.', error);
+  });
+}
+
+/**
  * Loads app settings from the main process and sends each update back through IPC.
  */
 export function useAppSettings() {

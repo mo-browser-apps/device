@@ -6,6 +6,7 @@
       "minor": "1",
       "patch": "2"
     },
+    "updateServerUrl": "",
     "author": "TeamDev",
     "copyright": "Copyright © 2026 TeamDev",
     "description": "Configure your mice and keyboards.",

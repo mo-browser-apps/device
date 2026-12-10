@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog';
 import { Home, type HomeFocusTarget } from '@/components/home/home';
 import { DeviceView } from '@/components/device/device-view';
 import { SettingsView } from '@/components/settings/settings-view';
 import { useDevices } from '@/gateway/devices';
+import { useOpenFeedbackRequests } from '@/gateway/feedback';
 import { useAppSettings, useOpenDeviceRequests } from '@/gateway/settings';
 
 const isMac = navigator.userAgent.includes('Mac');
@@ -29,6 +31,12 @@ export default function App() {
     scrollLeft: 0,
     focus: null,
   });
+
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const openFeedback = useCallback(() => {
+    // The form would open behind a dialog that is already in the top layer.
+    if (!document.querySelector('dialog[open]')) setIsFeedbackOpen(true);
+  }, []);
 
   const mainRef = useRef<HTMLElement>(null);
   const restoreHomeFocus = useRef(false);
@@ -65,6 +73,7 @@ export default function App() {
   }, []);
 
   useOpenDeviceRequests(openDevice);
+  useOpenFeedbackRequests(openFeedback);
 
   useEffect(() => {
     if (screen.type === 'devices' && restoreHomeFocus.current) {
@@ -104,7 +113,12 @@ export default function App() {
             className="h-full animate-in fade-in duration-200 motion-reduce:animate-none"
           >
             {screen.type === 'settings' ? (
-              <SettingsView settings={settings} update={update} onBack={backToDevices} />
+              <SettingsView
+                settings={settings}
+                update={update}
+                onSendFeedback={openFeedback}
+                onBack={backToDevices}
+              />
             ) : activeDevice ? (
               <DeviceView
                 device={activeDevice}
@@ -123,6 +137,7 @@ export default function App() {
           </div>
         )}
       </main>
+      {isFeedbackOpen && <FeedbackDialog onClose={() => setIsFeedbackOpen(false)} />}
     </div>
   );
 }

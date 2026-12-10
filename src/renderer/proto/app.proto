@@ -9,6 +9,8 @@ message AppSettings {
   bool launch_at_login = 2;
   bool low_battery_alerts = 3;
   bool automatic_update_downloads = 4;
+  // Read only: this build has an update server.
+  bool updates_enabled = 5;
 }
 
 // Main-process application settings and renderer navigation events.
@@ -18,6 +20,9 @@ service AppService {
 
   // Applies and persists one complete preference snapshot.
   rpc ApplySettings(AppSettings) returns (google.protobuf.Empty);
+
+  // Checks for an update now and reports the outcome in native dialogs.
+  rpc CheckForUpdates(google.protobuf.Empty) returns (google.protobuf.Empty);
 
   // Future navigation requests, such as clicks on device notifications.
   rpc OnOpenDevice(google.protobuf.Empty) returns (stream DeviceId);

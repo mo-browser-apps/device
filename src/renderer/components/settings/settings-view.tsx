@@ -3,8 +3,9 @@ import { ArrowLeft } from 'lucide-react';
 import { LOW_BATTERY } from '@/components/device-status';
 import { Switch } from '@/components/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { checkForUpdates } from '@/gateway/settings';
 import type { AppSettings } from '@/gen/app';
-import { BUTTON_ICON, TOGGLE_ITEM } from '@/lib/utils';
+import { BUTTON_ICON, BUTTON_OUTLINE, cn, TOGGLE_ITEM } from '@/lib/utils';
 
 const THEME_OPTIONS = [
   ['system', 'System'],
@@ -21,6 +22,7 @@ interface SettingRowProps {
 interface SettingsViewProps {
   settings: AppSettings | null;
   update: (changes: Partial<AppSettings>) => void;
+  onSendFeedback: () => void;
   onBack: () => void;
 }
 
@@ -69,6 +71,7 @@ function SettingRow({
 export function SettingsView({
   settings,
   update: updateSettings,
+  onSendFeedback,
   onBack,
 }: SettingsViewProps) {
   return (
@@ -84,19 +87,21 @@ export function SettingsView({
         {settings && (
           <div className="flex flex-col gap-7">
             <SettingsSection title="General">
-              <SettingRow
-                title="Download updates automatically"
-                description="Download new versions in the background."
-                renderControl={(labelId) => (
-                  <Switch
-                    checked={settings.automaticUpdateDownloads}
-                    labelId={labelId}
-                    onChange={(automaticUpdateDownloads) =>
-                      updateSettings({ automaticUpdateDownloads })
-                    }
-                  />
-                )}
-              />
+              {settings.updatesEnabled && (
+                <SettingRow
+                  title="Download updates automatically"
+                  description="Download new versions in the background."
+                  renderControl={(labelId) => (
+                    <Switch
+                      checked={settings.automaticUpdateDownloads}
+                      labelId={labelId}
+                      onChange={(automaticUpdateDownloads) =>
+                        updateSettings({ automaticUpdateDownloads })
+                      }
+                    />
+                  )}
+                />
+              )}
               <SettingRow
                 title="Launch at login"
                 description="Open the app automatically when you sign in."
@@ -142,6 +147,37 @@ export function SettingsView({
                     labelId={labelId}
                     onChange={(lowBatteryAlerts) => updateSettings({ lowBatteryAlerts })}
                   />
+                )}
+              />
+            </SettingsSection>
+
+            <SettingsSection title="Support">
+              {settings.updatesEnabled && (
+                <SettingRow
+                  title="Software update"
+                  description="Check whether a new version is available."
+                  renderControl={() => (
+                    <button
+                      type="button"
+                      onClick={checkForUpdates}
+                      className={cn(BUTTON_OUTLINE, 'shrink-0')}
+                    >
+                      Check for Updates…
+                    </button>
+                  )}
+                />
+              )}
+              <SettingRow
+                title="Feedback"
+                description="Report a problem or suggest an improvement."
+                renderControl={() => (
+                  <button
+                    type="button"
+                    onClick={onSendFeedback}
+                    className={cn(BUTTON_OUTLINE, 'shrink-0')}
+                  >
+                    Send Feedback…
+                  </button>
                 )}
               />
             </SettingsSection>
