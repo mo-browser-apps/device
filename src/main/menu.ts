@@ -24,7 +24,7 @@ async function showAbout(): Promise<void> {
 /**
  * Builds the native application menu used by the main process.
  */
-export function buildApplicationMenu(): Menu {
+export function buildApplicationMenu(onSendFeedback: () => void): Menu {
   const appMenu = new MenuWithRole({
     role: 'macAppMenu',
     items: [
@@ -33,6 +33,8 @@ export function buildApplicationMenu(): Menu {
         label: `About ${DISPLAY_NAME}`,
         action: () => void showAbout().catch(() => {}),
       }),
+      // MōBrowser leaves this item out of builds without an update server.
+      'checkForUpdates',
       'separator',
       'macHideApp',
       'macHideOthers',
@@ -54,5 +56,10 @@ export function buildApplicationMenu(): Menu {
 
   const windowMenu = new MenuWithRole({ role: 'windowMenu', items: ['minimizeWindow'] });
 
-  return new Menu({ items: [appMenu, editMenu, windowMenu] });
+  const helpMenu = new MenuWithRole({
+    role: 'helpMenu',
+    items: [new MenuItem({ id: 'sendFeedback', label: 'Send Feedback…', action: onSendFeedback })],
+  });
+
+  return new Menu({ items: [appMenu, editMenu, windowMenu, helpMenu] });
 }

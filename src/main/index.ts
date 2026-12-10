@@ -4,6 +4,7 @@
 import { app, BrowserWindow } from '@mobrowser/api';
 import { buildApplicationMenu } from './menu';
 import { startDevices } from './devices';
+import { openFeedback, registerFeedbackService } from './feedback';
 import { startSettings } from './settings';
 import { checkForUpdates } from './updates';
 import * as process from 'node:process';
@@ -20,6 +21,7 @@ const win = new BrowserWindow({
 
 startDevices();
 startSettings(win);
+registerFeedbackService(win);
 
 win.browser.loadUrl(app.url);
 win.browser.zoom.setEnabled(false);
@@ -28,9 +30,9 @@ win.centerWindow();
 win.show();
 
 if (isMac) {
-  app.setMenu(buildApplicationMenu());
+  app.setMenu(buildApplicationMenu(() => openFeedback(win)));
 }
 
-void checkForUpdates(win).catch((error: unknown) => {
+void checkForUpdates(win, false).catch((error: unknown) => {
   console.warn('Could not finish the application update check.', error);
 });
