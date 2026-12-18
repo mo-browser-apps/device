@@ -4,7 +4,15 @@ import { Modal } from '@/components/modal';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { pickAttachments, sendFeedback, type FeedbackResult } from '@/gateway/feedback';
 import type { FeedbackAttachment } from '@/gen/feedback';
-import { BUTTON_ICON, BUTTON_OUTLINE, BUTTON_PRIMARY, cn, FOCUS_RING, TOGGLE_ITEM } from '@/lib/utils';
+import {
+  BUTTON_ICON,
+  BUTTON_OUTLINE,
+  BUTTON_PRIMARY,
+  cn,
+  FOCUS_RING,
+  isInvalidEmail,
+  TOGGLE_ITEM,
+} from '@/lib/utils';
 
 /** The limits the main process enforces too (src/main/feedback.ts). */
 const MAX_TEXT_LENGTH = 5000;
@@ -18,7 +26,7 @@ const CATEGORIES = [
   ['other', 'Other'],
 ] as const;
 
-const TEXT_FIELD =
+export const TEXT_FIELD =
   'w-full rounded-lg border bg-background/55 px-3 py-2 text-sm placeholder:text-muted-foreground ' +
   `disabled:opacity-50 ${FOCUS_RING}`;
 
@@ -35,6 +43,13 @@ function formatSize(bytes: number): string {
  * Explains which attachments prevent sending, or returns null when all of them can be sent.
  */
 function attachmentProblem(files: FeedbackAttachment[]): string | null {
+  const empty = files.filter((file) => file.size === 0);
+  if (empty.length > 0) {
+    const names = empty.map((file) => `“${file.name}”`).join(', ');
+    return empty.length === 1
+      ? `${names} is empty. Remove it to send.`
+      : `${names} are empty. Remove them to send.`;
+  }
   const tooLarge = files.filter((file) => file.size > MAX_ATTACHMENT_BYTES);
   if (tooLarge.length > 0) {
     const names = tooLarge.map((file) => `“${file.name}”`).join(', ');
@@ -50,6 +65,51 @@ function attachmentProblem(files: FeedbackAttachment[]): string | null {
 }
 
 /**
+ * Asks for an optional reply address and explains an invalid one once the field loses focus.
+ */
+export function EmailField({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  const [isTouched, setIsTouched] = useState(false);
+  const showError = isTouched && isInvalidEmail(value);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        Email (optional)
+      </label>
+      <input
+        id={id}
+        type="email"
+        value={value}
+        spellCheck={false}
+        disabled={disabled}
+        placeholder="you@example.com"
+        aria-invalid={showError}
+        aria-describedby={`${id}-hint`}
+        onBlur={() => setIsTouched(true)}
+        onChange={(event) => onChange(event.target.value)}
+        className={TEXT_FIELD}
+      />
+      <p
+        id={`${id}-hint`}
+        role={showError ? 'alert' : undefined}
+        className={cn('text-xs text-muted-foreground', showError && 'text-destructive')}
+      >
+        {showError ? 'Enter a valid email address.' : 'Only used to reply to you.'}
+      </p>
+    </div>
+  );
+}
+
+/**
  * Collects a message, an optional reply email, and optional files, then sends them to the developers.
  */
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
@@ -62,10 +122,9 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const [result, setResult] = useState<FeedbackResult | null>(null);
   const categoryId = useId();
   const textId = useId();
-  const emailId = useId();
 
   const problem = attachmentProblem(files);
-  const canSend = text.trim() !== '' && problem === null && !isSending;
+  const canSend = text.trim() !== '' && problem === null && !isInvalidEmail(email) && !isSending;
 
   const attachFiles = async () => {
     setPickFailed(false);
@@ -162,25 +221,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={emailId} className="text-sm font-medium">
-              Email (optional)
-            </label>
-            <input
-              id={emailId}
-              type="email"
-              value={email}
-              spellCheck={false}
-              disabled={isSending}
-              placeholder="you@example.com"
-              aria-describedby={`${emailId}-hint`}
-              onChange={(event) => setEmail(event.target.value)}
-              className={TEXT_FIELD}
-            />
-            <p id={`${emailId}-hint`} className="text-xs text-muted-foreground">
-              Only used to reply to you.
-            </p>
-          </div>
+          <EmailField value={email} disabled={isSending} onChange={setEmail} />
 
           <div className="flex flex-col gap-2">
             {files.length > 0 && (
@@ -194,7 +235,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                     <span
                       className={cn(
                         'shrink-0 text-xs text-muted-foreground',
-                        file.size > MAX_ATTACHMENT_BYTES && 'text-destructive',
+                        (file.size === 0 || file.size > MAX_ATTACHMENT_BYTES) && 'text-destructive',
                       )}
                     >
                       {formatSize(file.size)}

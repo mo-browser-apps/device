@@ -4,7 +4,7 @@ import { cn, FOCUS_RING } from '@/lib/utils';
 
 interface ModalProps {
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   role?: 'alertdialog';
   busy?: boolean;
   onClose: () => void;
@@ -44,7 +44,7 @@ export function Modal({
       ref={dialogRef}
       role={role}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         requestClose();
@@ -60,9 +60,11 @@ export function Modal({
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
-          <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          {description && (
+            <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          )}
         </div>
         <button
           type="button"

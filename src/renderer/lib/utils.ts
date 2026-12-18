@@ -41,3 +41,15 @@ export const BUTTON_ICON =
 export const TOGGLE_ITEM =
   'px-3 text-muted-foreground hover:bg-transparent hover:text-foreground ' +
   'data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm';
+
+/** The addresses Drover takes; it refuses a whole message with any other. */
+const EMAIL =
+  /^(?!\.)(?!.*\.\.)(?=.{1,254}$)[A-Za-z0-9_'+\-.]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+
+/**
+ * Tells whether an optional email field holds something other than a blank or a valid address.
+ */
+export function isInvalidEmail(email: string): boolean {
+  const trimmed = email.trim();
+  return trimmed !== '' && !EMAIL.test(trimmed);
+}

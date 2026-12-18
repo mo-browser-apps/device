@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+// A crash from an earlier launch that the user hasn't answered yet.
+message PendingCrashResponse {
+  bool found = 1;
+  // The whole report, exactly as it would be sent, for "Show details".
+  string report_json = 2;
+  bool has_log = 3;
+  bool has_dump = 4;
+}
+
+message SendCrashRequest {
+  // Up to 1,000 characters; empty when blank.
+  string comment = 1;
+  // Only what the user typed in the optional email field; empty when blank.
+  string email = 2;
+  bool include_log = 3;
+  bool include_dump = 4;
+}
+
+message SendCrashResponse {
+  // "sent", "sent-without-files", "refused" or "failed".
+  string result = 1;
+}
+
+// The renderer's crash dialog asks whether to send a crash from an earlier
+// launch; the main process keeps the report and sends it to Drover.
+service CrashReportService {
+  rpc Pending(google.protobuf.Empty) returns (PendingCrashResponse);
+  rpc Send(SendCrashRequest) returns (SendCrashResponse);
+  rpc Decline(google.protobuf.Empty) returns (google.protobuf.Empty);
+}

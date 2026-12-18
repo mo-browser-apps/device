@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CrashReportDialog } from '@/components/feedback/crash-report-dialog';
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog';
 import { Home, type HomeFocusTarget } from '@/components/home/home';
 import { DeviceView } from '@/components/device/device-view';
 import { SettingsView } from '@/components/settings/settings-view';
+import { pendingCrash } from '@/gateway/crash-report';
 import { useDevices } from '@/gateway/devices';
 import { useOpenFeedbackRequests } from '@/gateway/feedback';
 import { useAppSettings, useOpenDeviceRequests } from '@/gateway/settings';
+import type { PendingCrashResponse } from '@/gen/crash_report';
 
 const isMac = navigator.userAgent.includes('Mac');
 
@@ -31,6 +34,11 @@ export default function App() {
     scrollLeft: 0,
     focus: null,
   });
+
+  const [crash, setCrash] = useState<PendingCrashResponse | null>(null);
+  useEffect(() => {
+    void pendingCrash().then(setCrash);
+  }, []);
 
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const openFeedback = useCallback(() => {
@@ -138,6 +146,7 @@ export default function App() {
         )}
       </main>
       {isFeedbackOpen && <FeedbackDialog onClose={() => setIsFeedbackOpen(false)} />}
+      {crash && <CrashReportDialog crash={crash} onClose={() => setCrash(null)} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /**
  * Starts the main process, connects its services, and opens the application window.
  */
+import { registerCrashReportService, startCrashReports } from './crash-reports';
 import { app, BrowserWindow } from '@mobrowser/api';
 import { buildApplicationMenu } from './menu';
 import { startDevices } from './devices';
@@ -8,6 +9,8 @@ import { openFeedback, registerFeedbackService } from './feedback';
 import { startSettings } from './settings';
 import { checkForUpdates } from './updates';
 import * as process from 'node:process';
+
+startCrashReports();
 
 const isMac = process.platform === 'darwin';
 const WINDOW_SIZE = { width: 1000, height: 620 };
@@ -22,6 +25,7 @@ const win = new BrowserWindow({
 startDevices();
 startSettings(win);
 registerFeedbackService(win);
+registerCrashReportService(win);
 
 win.browser.loadUrl(app.url);
 win.browser.zoom.setEnabled(false);
