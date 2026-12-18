@@ -27,15 +27,14 @@ that owns the device model, and a native C++ module that drives real keyboards a
 Razer controls are Windows-only and use the [Razer Chroma SDK](https://developer.razer.com/chroma/).
 The Mamba Wireless and Huntsman ENG have model-specific artwork; other detected Razer keyboards and
 mice use generic artwork with the same static lighting controls. The demo requires no account or
-API key. Device data and settings stay local; packaged builds contact the Drover update server only to
-check for updates.
+API key. Device data and settings stay local. Packaged builds contact Drover to check for updates, and send
+feedback or a crash report only when you choose to.
 
 ## Requirements
 
 - macOS 14 or later on Apple silicon, Windows 10 or later on x64, or Linux on x64. See
   [Supported platforms](#supported-platforms).
 - [Node.js](https://nodejs.org/en/download/) 20.20.2, 22.22.2, or 24.14.1 and later.
-- [MōBrowser](https://teamdev.com/mobrowser/) 2.18.0 or later.
 - For Razer devices on Windows: [Razer Synapse](https://www.razer.com/synapse) with its
   **Chroma Connect** module, which installs the Chroma SDK runtime (`RzChromaSDK64.dll`) and its
   service. Without it, Razer devices are not listed. Chroma apps must be allowed in Synapse.
