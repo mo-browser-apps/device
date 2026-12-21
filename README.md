@@ -7,8 +7,9 @@ C++ module work together to drive real hardware over HID.
 
 ## Features
 
-- Finds QMK/VIA keyboards and Logitech mice, and Razer keyboards and mice on Windows.
-- Configures keyboard keys and lighting, mouse buttons and movement, and Razer static lighting.
+- Finds QMK/VIA keyboards, Logitech mice on a Bolt receiver, and Razer keyboards and mice on Windows.
+- Sets VIA keyboard lighting, Logitech mouse DPI and Razer static lighting.
+- Without paired hardware, it shows dummy devices that also demonstrate key and button remapping.
 - Shows connection, firmware and battery state live.
 - Keeps added devices and their last settings between launches.
 - Built with [MōBrowser](https://teamdev.com/mobrowser/), React and TypeScript.
@@ -32,23 +33,22 @@ Download MōDevice for macOS on Apple silicon and Windows on x64 from the
 
 Requirements:
 
-- macOS 14 or later on Apple silicon, Windows 10 or later on x64, or Linux on x64.
+- macOS 14 or later on Apple silicon, Windows 10 or later on x64, or Ubuntu 22.04 or later on x64.
 - [Node.js](https://nodejs.org/en/download/) 24.14.1 or later.
 - A C++ compiler for the native module: Xcode Command Line Tools on macOS, Microsoft C++ Build Tools with the
-  **Desktop development with C++** workload on Windows, or `build-essential` on Linux.
+  **Desktop development with C++** workload on Windows, or `build-essential` and `libudev-dev` on Linux.
 - On Windows, for Razer devices: [Razer Synapse](https://www.razer.com/synapse) with its **Chroma Connect** module.
   Chroma apps must be allowed in Synapse.
 - On Linux, for device access: the [`udev` rule](src/native/platform/70-modevice.rules).
 
 ```bash
 npm install
+npm run gen        # generate IPC code; run again after changing a .proto file
 npm run dev        # run the app
 npm run lint
 npm run typecheck
 npm run build      # production build for this platform
 ```
-
-Run `npm run gen` after changing a `.proto` file.
 
 ## Add a Device
 
