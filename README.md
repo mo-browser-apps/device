@@ -1,18 +1,17 @@
-# MōDevice — a peripherals configuration demo
+# MōDevice
 
-MōDevice is a small reference application for configuring mice and keyboards, built with
-[MōBrowser](https://teamdev.com/mobrowser/). It shows how a React interface communicates with a TypeScript main process
-that owns the device model, and a native C++ module that drives real keyboards and mice over HID.
+A reference app for configuring mice and keyboards. It shows how a React UI, a TypeScript main process and a native
+C++ module work together to drive real hardware over HID.
 
 <a href="assets/screenshots/windows-devices.png"><img src="assets/screenshots/windows-devices.png" width="100%" alt="Device overview on Windows"></a>
 
-## What the demo shows
+## Features
 
-- Discover and manage QMK/VIA keyboards and Logitech mice, plus Razer keyboards and mice on
-  Windows.
-- Configure keyboard mappings and lighting, mouse buttons and movement, and Razer static lighting.
-- Show live connection, firmware, and battery information while keeping devices and settings
-  between launches.
+- Finds QMK/VIA keyboards and Logitech mice, and Razer keyboards and mice on Windows.
+- Configures keyboard keys and lighting, mouse buttons and movement, and Razer static lighting.
+- Shows connection, firmware and battery state live.
+- Keeps added devices and their last settings between launches.
+- Built with [MōBrowser](https://teamdev.com/mobrowser/), React and TypeScript.
 
 <p align="center">
   <a href="assets/screenshots/macos-devices.png"><img src="assets/screenshots/macos-devices.png" width="49%" alt="Device overview on macOS"></a>
@@ -24,105 +23,60 @@ that owns the device model, and a native C++ module that drives real keyboards a
   <a href="assets/screenshots/macos-settings.png"><img src="assets/screenshots/macos-settings.png" width="49%" alt="App settings"></a>
 </p>
 
-Razer controls are Windows-only and use the [Razer Chroma SDK](https://developer.razer.com/chroma/).
-The Mamba Wireless and Huntsman ENG have model-specific artwork; other detected Razer keyboards and
-mice use generic artwork with the same static lighting controls. The demo requires no account or
-API key. Device data and settings stay local. Packaged builds contact Drover to check for updates, and send
-feedback or a crash report only when you choose to.
+## Download
 
-## Requirements
+Download MōDevice for macOS on Apple silicon and Windows on x64 from the
+[releases page](https://github.com/mo-browser-apps/device/releases).
 
-- macOS 14 or later on Apple silicon, Windows 10 or later on x64, or Linux on x64. See
-  [Supported platforms](#supported-platforms).
-- [Node.js](https://nodejs.org/en/download/) 20.20.2, 22.22.2, or 24.14.1 and later.
-- For Razer devices on Windows: [Razer Synapse](https://www.razer.com/synapse) with its
-  **Chroma Connect** module, which installs the Chroma SDK runtime (`RzChromaSDK64.dll`) and its
-  service. Without it, Razer devices are not listed. Chroma apps must be allowed in Synapse.
+## Development
 
-## Run from source
+Requirements:
+
+- macOS 14 or later on Apple silicon, Windows 10 or later on x64, or Linux on x64.
+- [Node.js](https://nodejs.org/en/download/) 24.14.1 or later.
+- A C++ compiler for the native module: Xcode Command Line Tools on macOS, Microsoft C++ Build Tools with the
+  **Desktop development with C++** workload on Windows, or `build-essential` on Linux.
+- On Windows, for Razer devices: [Razer Synapse](https://www.razer.com/synapse) with its **Chroma Connect** module.
+  Chroma apps must be allowed in Synapse.
+- On Linux, for device access: the [`udev` rule](src/native/platform/70-modevice.rules).
 
 ```bash
 npm install
-npm run dev
+npm run dev        # run the app
+npm run lint
+npm run typecheck
+npm run build      # production build for this platform
 ```
 
-To create a production build:
+Run `npm run gen` after changing a `.proto` file.
 
-```bash
-npm run build
-```
+## Add a Device
 
-For a Mamba Wireless (2018), discovery checks whether the USB receiver has a
-responding mouse. An idle receiver is excluded, including when the mouse is connected
-by cable. Separate active mice remain separate devices. If the query fails or another
-app interrupts it, discovery keeps the last confirmed state until a later scan succeeds.
-Other Razer models still use USB enumeration.
-
-## Project structure
-
-- `src/main/device-state.ts` owns the device list and settings: pairing, validation, and the
-  keyboards and mice the native module reports.
-- `src/main/via.ts` maps VIA hardware to app devices: known models, effects, and value ranges.
-- `src/main/logitech.ts` maps Logitech mice to app devices.
-- `src/main/razer.ts` maps Razer keyboards and mice to app devices.
-- `src/main/devices.ts` connects the device state to the interface, the native module, and saved
-  preferences.
-- `src/native/hardware_service.*` serves the open keyboards and mice to the main process over
-  native RPC.
-- `src/native/via_keyboard.*` speaks the VIA protocol over HIDAPI.
-- `src/native/hidpp_mouse.*` speaks Logitech's HID++ 2.0 protocol over HIDAPI.
-- `src/native/chroma_device.*` finds Razer keyboards and mice over HIDAPI; the Chroma SDK lights
-  them.
-- `src/native/platform/` holds everything that differs per operating system: `platform.h` and
-  one implementation file per supported platform.
-- `src/renderer/gateway/devices.ts` is the interface's single entry point for device operations.
-- `src/renderer/components/device/` contains the shared device screen and the separate mouse and
-  keyboard editors.
-- `src/renderer/public/device-art/` contains the product images shown in the app.
-
-## Supported platforms
-
-| Platform | Support |
-|---|---|
-| macOS 14+ | Apple silicon |
-| Windows 10+ | x64, including Razer Chroma |
-| Linux | x64; device access requires the included [`udev` rule](src/native/platform/70-modevice.rules) |
-
-## Connect real devices
-
-The main process owns the app's device model; native code is a thin hardware adapter. Keep the
-native contract coarse: one call lists the complete hardware state, one applies a complete setting,
-and a callback sends a complete snapshot whenever hardware comes or goes. Do not expose one RPC per
-SDK or HID command. See [`src/native/proto/devices.proto`](src/native/proto/devices.proto).
-
-The demo saves the added devices and their last known settings in
-[`src/main/devices.ts`](src/main/devices.ts), to show them while they are disconnected. Settings are
-always read from the hardware when a device connects, never restored onto it. Razer devices are
-the exception: the Chroma SDK cannot read them, so the native module reports the color it last
-wrote, or a default.
-
-### Add a device
-
-**Another model of a supported kind** (a VIA keyboard, a mouse behind a Bolt receiver, or a Razer
-keyboard or mouse) needs no native changes:
+Another model of a supported kind needs no native changes:
 
 - For a VIA keyboard, add its vendor and product IDs and effect numbers to `KNOWN_MODELS` in
-  [`src/main/via.ts`](src/main/via.ts). Without an entry it still works with Steady only.
-- A Razer keyboard or mouse is found by its USB vendor ID and lit through the Chroma SDK as is.
-- Optionally, add its artwork to `src/renderer/public/device-art/` and connect its `modelId` in
-  [`device-art.tsx`](src/renderer/components/art/device-art.tsx). Without it, the device shows
-  the default artwork for its kind.
-- On Linux, add a line for a new vendor ID to
-  [`70-modevice.rules`](src/native/platform/70-modevice.rules).
+  [`via.ts`](src/main/via.ts). Without an entry, it works with the Steady effect only.
+- Logitech mice behind a Bolt receiver, and Razer keyboards and mice, are found without changes.
+- To show the device's own artwork, add it to `src/renderer/public/device-art/` and map its `modelId` in
+  [`device-art.tsx`](src/renderer/components/art/device-art.tsx).
+- On Linux, add a new vendor ID to [`70-modevice.rules`](src/native/platform/70-modevice.rules).
 
-A new device protocol requires changes to the native driver, IPC contracts, main-process mapping,
-and renderer. Run `npm run gen` after changing a `.proto` file.
+A new device protocol needs changes to the native driver, [`devices.proto`](src/native/proto/devices.proto), the
+main-process mapping and the UI. Keep the native contract coarse: one call lists the whole hardware state, one applies
+a whole setting, and a callback sends a full snapshot on every change.
 
-## Download
+## Releases
 
-You can download the app from the [releases page](https://github.com/mo-browser-apps/device/releases).
-macOS releases are code-signed and notarized by Apple; Windows releases are code-signed.
+Drover builds, signs and publishes releases with [release.yml](.github/workflows/release.yml).
+It also sets `app.updateServerUrl`, so builds from source don't check for updates.
+
+## Project Layout
+
+- `src/main/`: the device model and settings. `via.ts`, `logitech.ts` and `razer.ts` map each kind of hardware.
+- `src/native/`: the HID drivers for VIA, Logitech HID++ and Razer, and the native service the main process calls.
+- `src/native/platform/`: code that differs per operating system.
+- `src/renderer/`: the React UI. `gateway/devices.ts` is its single entry point for device operations.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
